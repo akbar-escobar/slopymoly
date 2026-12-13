@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101713">
+<title>LOKAL. — Explore Your City</title>
+
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.14.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.14.0/mapbox-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #101713;
+  --panel: #17211b;
+  --panel2: #1d2922;
+  --panel3: #26342b;
+  --line: rgba(255,255,255,.09);
+  --text: #f1f2e9;
+  --muted: #929d91;
+  --green: #c6f36b;
+  --green-dark: #8cab42;
+  --orange: #f0a66b;
+  --red: #e87869;
+  --blue: #82b7d9;
+  --radius: 17px;
+  --sidebar: 250px;
+  --topbar: 74px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  overflow: hidden;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: #405044; border-radius: 10px; }
+
+.app { height: 100dvh; width: 100%; display: flex; overflow: hidden; }
+
+.sidebar {
+  width: var(--sidebar);
+  flex-shrink: 0;
+  background: #121a15;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  padding: 25px 16px 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  margin-bottom: 40px;
+}
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  background: var(--green);
+  color: #182018;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-family: 'Space Grotesk';
+  font-weight: 800;
+  font-size: 19px;
+  transform: rotate(-5deg);
+}
+.brand-name {
+  font-family: 'Space Grotesk';
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.brand-name span { color: var(--green); }
+
+.nav-label {
+  padding: 0 11px;
+  margin: 0 0 10px;
+  color: #657267;
+  font: 10px 'DM Mono', monospace;
+  letter-spacing: 1.6px;
+}
+.nav { display: flex; flex-direction: column; gap: 5px; }
+.nav button {
+  border: 0;
+  background: transparent;
+  color: #9aa69b;
+  border-radius: 11px;
+  padding: 12px 13px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: .2s;
+}
+.nav button:hover { background: #202b23; color: white; }
+.nav button.active {
+  background: #29372b;
+  color: var(--green);
+}
+.nav-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+.nav-count {
+  margin-left: auto;
+  font: 10px 'DM Mono';
+  color: var(--green);
+}
+.sidebar-bottom { margin-top: auto; }
+.profile-mini {
+  border-top: 1px solid var(--line);
+  padding: 18px 7px 0;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: #384a36;
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.profile-mini strong { display: block; font-size: 12px; }
+.profile-mini small { color: var(--muted); font-size: 10px; }
+
+.main { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
+
+.topbar {
+  height: var(--topbar);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: rgba(16,23,19,.94);
+  border-bottom: 1px solid var(--line);
+  z-index: 10;
+}
+.topbar-left { display: flex; align-items: center; gap: 15px; }
+.page-heading h1 {
+  margin: 0;
+  font: 600 17px 'Space Grotesk';
+  letter-spacing: -.4px;
+}
+.page-heading p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.stat-pill {
+  border: 1px solid var(--line);
+  background: #1a251e;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font: 11px 'DM Mono';
+  color: var(--green);
+}
+.stat-pill span { color: var(--muted); margin-right: 4px; }
+.icon-button {
+  width: 38px; height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #1a251e;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.workspace { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.page { display: none; height: 100%; overflow: auto; }
+.page.active { display: block; }
+
+/* MAP */
+#mapPage { position: relative; overflow: hidden; }
+#map { position: absolute; inset: 0; background: #202c25; }
+.map-overlay {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.map-overlay > * { pointer-events: auto; }
+.map-top {
+  top: 18px; left: 20px; right: 20px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px;
+}
+.map-search {
+  width: min(340px, 55vw);
+  background: rgba(18,26,21,.94);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  box-shadow: 0 8px 25px #0004;
+}
+.map-search span { color: var(--muted); }
+.map-search input {
+  width: 100%;
+  padding: 13px 10px;
+  color: white;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 12px;
+}
+.map-search input::placeholder { color: #829084; }
+.map-controls { display: flex; gap: 8px; }
+.map-control {
+  background: rgba(18,26,21,.94);
+  color: white;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 11px;
+  box-shadow: 0 8px 25px #0003;
+}
+.map-control:hover { border-color: var(--green); }
+.map-bottom {
+  bottom: 20px; left: 20px; right: 20px;
+  display: flex; justify-content: space-between; align-items: end;
+  gap: 12px;
+}
+.map-intro {
+  max-width: 300px;
+  background: rgba(18,26,21,.92);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 14px;
+  padding: 15px 17px;
+  box-shadow: 0 8px 25px #0003;
+}
+.eyebrow {
+  font: 9px 'DM Mono', monospace;
+  color: var(--green);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.map-intro h2 {
+  font: 600 20px 'Space Grotesk';
+  margin: 6px 0 5px;
+}
+.map-intro p { color: #a7b2a7; font-size: 11px; line-height: 1.5; margin: 0; }
+.map-legend {
+  background: rgba(18,26,21,.92);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 11px;
+  padding: 11px 13px;
+  display: flex; gap: 14px;
+  color: #c4cdc2; font-size: 10px;
+}
+.legend-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right { display: none; }
+
+.business-marker {
+  width: 34px; height: 34px;
+  border-radius: 50% 50% 50% 5px;
+  transform: rotate(-45deg);
+  background: var(--green);
+  border: 2px solid #172019;
+  box-shadow: 0 4px 15px #0008;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.business-marker span {
+  transform: rotate(45deg);
+  font-size: 14px;
+}
+.business-marker.visited { background: var(--orange); }
+.business-marker.selected { outline: 3px solid white; transform: rotate(-45deg) scale(1.2); }
+
+.map-card {
+  position: absolute;
+  z-index: 5;
+  right: 20px; bottom: 20px;
+  width: 300px;
+  max-height: 65%;
+  overflow: auto;
+  background: #17211b;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 12px 40px #0008;
+  display: none;
+}
+.map-card.show { display: block; }
+.map-card-image {
+  height: 120px;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  background: linear-gradient(135deg,#43553b,#26382c);
+  position: relative;
+}
+.map-card-image button {
+  position: absolute; right: 10px; top: 10px;
+  border: 0; border-radius: 50%;
+  width: 28px; height: 28px;
+  background: #101713; color: white;
+}
+.map-card-body { padding: 16px; }
+.map-card-body h3 { margin: 6px 0; font: 600 18px 'Space Grotesk'; }
+.map-card-body p { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.tag {
+  border: 1px solid var(--line);
+  color: #b9c6b9;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: 9px 'DM Mono';
+}
+.primary-button {
+  background: var(--green);
+  color: #182018;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 14px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.primary-button:hover { background: #d8ff8b; }
+.secondary-button {
+  background: #28352c;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.full { width: 100%; }
+.mapboxgl-ctrl-logo { opacity: .5; }
+
+/* COMMON PAGE CONTENT */
+.content { max-width: 1100px; margin: auto; padding: 30px; }
+.section-heading {
+  display: flex; justify-content: space-between; align-items: end;
+  gap: 15px; margin-bottom: 22px;
+}
+.section-heading h2 {
+  font: 600 25px 'Space Grotesk';
+  letter-spacing: -.8px; margin: 5px 0;
+}
+.section-heading p { color: var(--muted); font-size: 12px; margin: 0; }
+.section-kicker { color: var(--green); font: 10px 'DM Mono'; letter-spacing: 1.4px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.grid-2 { display: grid; grid-template-columns: 1.2fr .8fr; gap: 17px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+.metric-card { padding: 20px; }
+.metric-card small { color: var(--muted); font-size: 10px; }
+.metric-card strong {
+  display: block; font: 600 29px 'Space Grotesk';
+  margin: 9px 0 4px;
+}
+.metric-card p { color: var(--muted); font-size: 10px; margin: 0; }
+.progress-track { height: 6px; background: #2a382e; border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--green); border-radius: 10px; transition: .3s; }
+.card-heading {
+  padding: 17px 19px;
+  border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.card-heading h3 { margin: 0; font: 600 14px 'Space Grotesk'; }
+.card-body { padding: 18px; }
+
+/* PASSPORT */
+.passport-hero {
+  padding: 25px;
+  background: linear-gradient(115deg,#283c2b,#19291f 65%,#26362b);
+  position: relative; overflow: hidden;
+}
+.passport-hero:after {
+  content: "✳";
+  position: absolute; right: 30px; top: -38px;
+  font-size: 190px; color: #ffffff09;
+}
+.passport-hero h2 { font: 600 27px 'Space Grotesk'; margin: 8px 0; }
+.passport-hero p { color: #bdc9b9; font-size: 12px; max-width: 460px; line-height: 1.6; }
+.passport-progress { margin-top: 22px; max-width: 500px; }
+.passport-progress-top { display: flex; justify-content: space-between; font: 10px 'DM Mono'; margin-bottom: 8px; }
+.stamp-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+}
+.stamp {
+  min-height: 125px;
+  background: #1c2820;
+  border: 1px dashed #455449;
+  border-radius: 13px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 8px; text-align: center; padding: 10px;
+}
+.stamp.collected { border: 1px solid #879c53; background: #273528; }
+.stamp-icon { font-size: 27px; filter: grayscale(1); opacity: .5; }
+.stamp.collected .stamp-icon { filter: none; opacity: 1; }
+.stamp strong { font-size: 10px; }
+.stamp small { color: var(--muted); font-size: 9px; }
+
+/* QUESTS */
+.quest-list { display: flex; flex-direction: column; gap: 10px; }
+.quest {
+  padding: 15px;
+  display: flex; align-items: center; gap: 14px;
+}
+.quest-icon {
+  width: 43px; height: 43px; border-radius: 12px;
+  background: #2a392d; display: grid; place-items: center; font-size: 20px;
+  flex-shrink: 0;
+}
+.quest-info { flex: 1; min-width: 0; }
+.quest-info strong { display: block; font-size: 12px; }
+.quest-info small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+.quest-reward { text-align: right; color: var(--green); font: 11px 'DM Mono'; white-space: nowrap; }
+.quest-reward button { margin-top: 7px; }
+.quest.done { opacity: .6; }
+
+/* REWARDS */
+.reward-card { overflow: hidden; }
+.reward-art {
+  height: 135px; display: grid; place-items: center;
+  font-size: 46px; background: linear-gradient(135deg,#334936,#202d24);
+}
+.reward-info { padding: 15px; }
+.reward-info h3 { font: 600 14px 'Space Grotesk'; margin: 0 0 6px; }
+.reward-info p { color: var(--muted); font-size: 10px; line-height: 1.5; min-height: 30px; }
+.reward-cost { color: var(--green); font: 11px 'DM Mono'; margin: 12px 0; }
+
+/* PROFILE */
+.profile-hero {
+  padding: 25px;
+  display: flex; align-items: center; gap: 18px;
+}
+.profile-avatar {
+  width: 75px; height: 75px; border-radius: 50%;
+  background: #394d37; color: var(--green);
+  display: grid; place-items: center; font-size: 30px;
+  border: 2px solid #8ba84d;
+}
+.profile-hero h2 { font: 600 22px 'Space Grotesk'; margin: 0 0 4px; }
+.profile-hero p { color: var(--muted); font-size: 11px; margin: 0; }
+.achievement {
+  display: flex; gap: 12px; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.achievement:last-child { border: 0; }
+.achievement-icon {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  background: #2b3b2d; border-radius: 11px; font-size: 17px;
+}
+.achievement strong { font-size: 11px; display: block; }
+.achievement small { color: var(--muted); font-size: 10px; }
+
+/* MODALS */
+.modal-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: #0009; backdrop-filter: blur(7px);
+  align-items: center; justify-content: center; padding: 18px;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  width: min(440px,100%);
+  max-height: 90dvh; overflow: auto;
+  background: #17211b; border: 1px solid var(--line);
+  border-radius: 19px; padding: 22px;
+  box-shadow: 0 20px 70px #0009;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.modal-header h2 { font: 600 18px 'Space Grotesk'; margin: 0; }
+.close-button {
+  border: 0; background: #29372d; color: white;
+  border-radius: 50%; width: 30px; height: 30px; font-size: 16px;
+}
+.modal p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.qr-display {
+  width: 180px; height: 180px; margin: 20px auto;
+  background: white; color: #17211b; display: grid; place-items: center;
+  border-radius: 10px; font-size: 50px;
+}
+.modal-input {
+  width: 100%; padding: 12px; background: #101713;
+  color: white; border: 1px solid var(--line);
+  border-radius: 9px; margin: 10px 0;
+}
+.toast {
+  position: fixed; bottom: 25px; left: 50%; transform: translate(-50%,20px);
+  z-index: 200; opacity: 0; pointer-events: none;
+  background: var(--green); color: #152016;
+  padding: 12px 18px; border-radius: 10px;
+  font-size: 12px; font-weight: 800; transition: .25s;
+  box-shadow: 0 8px 30px #0005;
+}
+.toast.show { opacity: 1; transform: translate(-50%,0); }
+.mobile-brand { display: none; }
+
+/* MOBILE */
+@media(max-width:800px) {
+  :root { --sidebar: 0px; --topbar: 65px; }
+  .sidebar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    width: 100%; height: 65px; padding: 5px 8px;
+    border-right: 0; border-top: 1px solid var(--line);
+    flex-direction: row; background: #111a14;
+  }
+  .brand, .nav-label, .sidebar-bottom { display: none; }
+  .nav { width: 100%; flex-direction: row; justify-content: space-around; gap: 0; }
+  .nav button {
+    flex: 1; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 5px 2px; font-size: 9px; border-radius: 8px;
+  }
+  .nav-icon { font-size: 17px; }
+  .nav-count { display: none; }
+  .main { padding-bottom: 65px; }
+  .topbar { padding: 0 14px; }
+  .topbar-right { gap: 6px; }
+  .stat-pill { padding: 8px; font-size: 10px; }
+  .stat-pill span { display: none; }
+  .content { padding: 20px 15px; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: repeat(2,1fr); gap: 9px; }
+  .metric-card { padding: 14px; }
+  .metric-card strong { font-size: 23px; }
+  .stamp-grid { grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .stamp { min-height: 105px; }
+  .map-top { top: 12px; left: 12px; right: 12px; }
+  .map-bottom { bottom: 12px; left: 12px; right: 12px; }
+  .map-intro { max-width: 230px; padding: 12px; }
+  .map-intro h2 { font-size: 16px; }
+  .map-legend { display: none; }
+  .map-card { right: 12px; bottom: 12px; width: min(290px,calc(100% - 24px)); }
+}
+@media(max-width:420px) {
+  .page-heading h1 { font-size: 15px; }
+  .page-heading p { font-size: 9px; }
+  .map-control { padding: 10px; font-size: 10px; }
+  .map-search { width: 58vw; }
+  .map-intro { max-width: 190px; }
+  .map-intro p { font-size: 9px; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <div class="brand-name">LOKAL<span>.</span></div>
+    </div>
+
+    <div class="nav-label">DISCOVER</div>
+    <nav class="nav">
+      <button class="active" data-page="mapPage"><span class="nav-icon">⌖</span>Explore</button>
+      <button data-page="passportPage"><span class="nav-icon">▤</span>Passport <span class="nav-count" id="passportNav">0/8</span></button>
+      <button data-page="questsPage"><span class="nav-icon">✳</span>Quests</button>
+      <button data-page="rewardsPage"><span class="nav-icon">◇</span>Rewards</button>
+      <button data-page="profilePage"><span class="nav-icon">◉</span>Profile</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="profile-mini">
+        <div class="avatar">E</div>
+        <div><strong>Explorer</strong><small id="sideLevel">Level 1 Explorer</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="page-heading">
+          <h1 id="pageTitle">Explore Bandar Lampung</h1>
+          <p id="pageSubtitle">Your city is full of stories waiting to be found.</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="stat-pill"><span>XP</span><b id="topXP">0</b></div>
+        <div class="stat-pill"><span>LP</span><b id="topLP">0</b></div>
+        <button class="icon-button" onclick="openScan()">⌗</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+
+      <!-- EXPLORE -->
+      <section class="page active" id="mapPage">
+        <div id="map"></div>
+
+        <div class="map-overlay map-top">
+          <div class="map-search">
+            <span>⌕</span>
+            <input id="searchInput" placeholder="Find a local place..." autocomplete="off">
+          </div>
+          <div class="map-controls">
+            <button class="map-control" onclick="filterCategory('All')">All places</button>
+            <button class="map-control" onclick="locateUser()">◎ Locate</button>
+          </div>
+        </div>
+
+        <div class="map-overlay map-bottom">
+          <div class="map-intro">
+            <div class="eyebrow">THE CITY IS YOURS</div>
+            <h2>Go find something local.</h2>
+            <p>Explore hidden spots, meet local makers, and collect experiences across Bandar Lampung.</p>
+          </div>
+          <div class="map-legend">
+            <span><i class="legend-dot" style="background:#c6f36b"></i>Discover</span>
+            <span><i class="legend-dot" style="background:#f0a66b"></i>Collected</span>
+          </div>
+        </div>
+
+        <div class="map-card" id="businessCard">
+          <div class="map-card-image" id="businessEmoji">
+            ☕
+            <button onclick="closeBusinessCard()">×</button>
+          </div>
+          <div class="map-card-body">
+            <div class="eyebrow" id="businessCategory">LOCAL SPOT</div>
+            <h3 id="businessName">Business name</h3>
+            <p id="businessDescription"></p>
+            <div class="tags" id="businessTags"></div>
+            <div style="display:flex;gap:8px">
+              <button class="primary-button full" onclick="openScan()">Collect stamp ↗</button>
+              <button class="secondary-button" onclick="showBusinessDetails()">Details</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASSPORT -->
+      <section class="page" id="passportPage">
+        <div class="content">
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">YOUR CITY COLLECTION</div>
+              <h2>City Passport.</h2>
+              <p>Every place has a story. Collect the ones you discover.</p>
+            </div>
+            <button class="secondary-button" onclick="switchPage('mapPage')">Explore map ↗</button>
+          </div>
+
+          <div class="panel passport-hero" style="margin-bottom:20px">
+            <div class="eyebrow">BANDAR LAMPUNG EDITION · VOL. 01</div>
+            <h2>Your journey, documented.</h2>
+            <p>Visit local businesses, verify your visits, and collect unique stamps. Complete your passport to unlock special rewards.</p>
+            <div class="passport-progress">
+              <div class="passport-progress-top">
+                <span id="passportProgressText">0 OF 8 STAMPS</span>
+                <span id="passportPercent">0%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="passportProgressBar"></div></div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">COLLECTION</div>
+              <h2 style="font-size:19px">Your stamps</h2>
+            </div>
+            <span class="stat-pill" id="stampCount">0 / 8</span>
+          </div>
+          <div class="stamp-grid" id="stampGrid"></div>
+
+          <div style="margin-top:28px" class="section-heading">
+            <div>
+              <div class="section-kicker">YOUR MILESTONES</div>
+              <h2 style="font-size:19px">Explorer journey</h2>
+            </div>
+          </div>
+          <div class="panel" id="milestoneList" style="padding:18px"></div>
+        </div>
+      </section>
+
+      <!-- QUESTS -->
+      <section class="page" id="questsPage">
+        <div class="content">
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">MAKE YOUR NEXT MOVE</div>
+              <h2>Quests & challenges.</h2>
+              <p>Small missions. New discoveries. More reasons to go outside.</p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:20px">
+            <div class="panel metric-card"><small>DAILY QUESTS</small><strong id="dailyDone">0/3</strong><p>Complete today's missions</p></div>
+            <div class="panel metric-card"><small>WEEKLY QUESTS</small><strong id="weeklyDone">0/2</strong><p>Your weekly challenge</p></div>
+            <div class="panel metric-card"><small>QUEST XP EARNED</small><strong id="questXP">0</strong><p>Keep your momentum going</p></div>
+          </div>
+
+          <div class="section-heading"><div><div class="section-kicker">TODAY</div><h2 style="font-size:19px">Daily quests</h2></div></div>
+          <div class="quest-list" id="dailyQuests"></div>
+
+          <div style="margin-top:27px" class="section-heading"><div><div class="section-kicker">THIS WEEK</div><h2 style="font-size:19px">Weekly quests</h2></div></div>
+          <div class="quest-list" id="weeklyQuests"></div>
+        </div>
+      </section>
+
+      <!-- REWARDS -->
+      <section class="page" id="rewardsPage">
+        <div class="content">
+          <div class="section-heading">
+            <div>
+              <div class="section-kicker">REWARDS FROM THE LOCAL COMMUNITY</div>
+              <h2>Good things, earned locally.</h2>
+              <p>Spend your Lokal Points on rewards from participating businesses.</p>
+            </div>
+          </div>
+
+          <div class="panel passport-hero" style="margin-bottom:20px;padding:20px">
+            <div class="eyebrow">YOUR WALLET</div>
+            <h2 style="font-size:30px;margin:7px 0"><span id="walletLP">0</span> LP</h2>
+            <p>Earn points by verifying real-world visits and completing quests.</p>
+          </div>
+
+          <div class="section-heading"><div><div class="section-kicker">THE LOCAL MARKET</div><h2 style="font-size:19px">Available rewards</h2></div></div>
+          <div class="grid-3" id="rewardGrid"></div>
+          <p style="margin-top:18px;font-size:10px;color:var(--muted)">Demo rewards are illustrative. Actual vouchers and redemption terms would be provided by participating businesses.</p>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="page" id="profilePage">
+        <div class="content">
+          <div class="section-heading">
+            <div><div class="section-kicker">YOUR LOCAL IDENTITY</div><h2>Explorer profile.</h2></div>
+          </div>
+
+          <div class="panel profile-hero" style="margin-bottom:18px">
+            <div class="profile-avatar">E</div>
+            <div>
+              <h2>City Explorer</h2>
+              <p>Member of the LOKAL. community · Bandar Lampung</p>
+              <div class="eyebrow" style="margin-top:10px" id="profileLevel">LEVEL 1 · EXPLORER</div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:18px">
+            <div class="panel metric-card"><small>TOTAL XP</small><strong id="profileXP">0</strong><p>Lifetime experience</p></div>
+            <div class="panel metric-card"><small>LOKAL POINTS</small><strong id="profileLP">0</strong><p>Available to spend</p></div>
+            <div class="panel metric-card"><small>PLACES VISITED</small><strong id="profileVisits">0</strong><p>Verified discoveries</p></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="card-heading"><h3>Achievements</h3></div>
+              <div class="card-body" id="achievementList"></div>
+            </div>
+            <div class="panel">
+              <div class="card-heading"><h3>Level progression</h3></div>
+              <div class="card-body">
+                <div class="eyebrow">CURRENT LEVEL</div>
+                <h2 id="levelName" style="font:600 24px 'Space Grotesk';margin:8px 0">Explorer</h2>
+                <p id="levelDescription">Start exploring your city.</p>
+                <div class="progress-track" style="margin:17px 0 8px"><div class="progress-fill" id="levelBar"></div></div>
+                <small id="levelProgressLabel" style="color:var(--muted)">0 / 100 XP</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-backdrop" id="scanModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Verify your discovery</h2>
+      <button class="close-button" onclick="closeModal('scanModal')">×</button>
+    </div>
+    <div class="eyebrow">REAL-WORLD VISIT</div>
+    <p>You're at a local business? Scan its LOKAL. QR code to collect your passport stamp and earn XP + LP.</p>
+    <video id="qrVideo" style="display:none;width:100%;border-radius:12px;margin:12px 0" playsinline></video>
+    <button class="primary-button full" id="cameraButton" onclick="startCamera()">⌗ Open QR scanner</button>
+    <div style="text-align:center;color:var(--muted);font-size:10px;margin:15px 0">OR TRY THE PROTOTYPE</div>
+    <select id="demoBusiness" class="modal-input"></select>
+    <button class="secondary-button full" onclick="demoVerify()">Demo: verify visit</button>
+    <p style="font-size:10px;margin-top:14px">Prototype only: this demo does not prove physical presence. A production version should validate a server-issued QR token and approximate GPS location.</p>
+  </div>
+</div>
+
+<!-- BUSINESS DETAILS -->
+<div class="modal-backdrop" id="detailsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="detailTitle">Business details</h2>
+      <button class="close-button" onclick="closeModal('detailsModal')">×</button>
+    </div>
+    <div class="eyebrow" id="detailCategory"></div>
+    <p id="detailDescription"></p>
+    <div class="panel" style="padding:14px;margin:14px 0">
+      <div style="display:flex;justify-content:space-between;font-size:11px">
+        <span style="color:var(--muted)">Discovery reward</span>
+        <strong style="color:var(--green)">+50 XP · +20 LP</strong>
+      </div>
+    </div>
+    <button class="primary-button full" onclick="openScan();closeModal('detailsModal')">Collect this place</button>
+  </div>
+</div>
+
+<!-- REWARD MODAL -->
+<div class="modal-backdrop" id="rewardModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Confirm redemption</h2>
+      <button class="close-button" onclick="closeModal('rewardModal')">×</button>
+    </div>
+    <div id="rewardConfirmation"></div>
+    <button class="primary-button full" id="confirmRewardButton">Redeem reward</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   LOKAL. — PROTOTYPE DATA
+   Replace the Mapbox token below with your own public token.
+========================================================= */
+
+const MAPBOX_TOKEN = "pk.eyJ1IjoiYWtiYXJiYXJ1YmVyYWsiLCJhIjoiY214aXF5d3IwMGY3NzJ4cHI1dDQ5a3lxMiJ9.m9O3uEZuliC1_szg4fDC9g";
+
+const businesses = [
+  {
+    id: 1, name: "Kopi Ruang", category: "Coffee",
+    emoji: "☕", district: "Kedaton",
+    description: "A cozy independent coffee spot with a relaxed atmosphere and locally roasted coffee.",
+    coords: [105.2595,-5.3845], tags: ["Coffee","Hangout","Local favorite"]
+  },
+  {
+    id: 2, name: "Roti Sudut", category: "Food",
+    emoji: "🥐", district: "Kedaton",
+    description: "A neighborhood bakery making fresh bread and pastries every morning.",
+    coords: [105.2525,-5.3900], tags: ["Bakery","Fresh food"]
+  },
+  {
+    id: 3, name: "Studio Kain", category: "Craft",
+    emoji: "🧵", district: "Enggal",
+    description: "A small creative studio celebrating local textile crafts and handmade products.",
+    coords: [105.2630,-5.4210], tags: ["Craft","Handmade"]
+  },
+  {
+    id: 4, name: "Pasar Kreatif", category: "Shopping",
+    emoji: "🛍️", district: "Tanjung Karang",
+    description: "A collection of local makers, independent brands, and creative entrepreneurs.",
+    coords: [105.2570,-5.4170], tags: ["Local brands","Community"]
+  },
+  {
+    id: 5, name: "Kedai Pesisir", category: "Food",
+    emoji: "🍜", district: "Teluk Betung",
+    description: "A local food business inspired by the flavors of Lampung.",
+    coords: [105.2670,-5.4450], tags: ["Local food","Culinary"]
+  },
+  {
+    id: 6, name: "Ruang Sore", category: "Coffee",
+    emoji: "🧋", district: "Enggal",
+    description: "A casual hangout spot for conversations, creative work, and good drinks.",
+    coords: [105.2700,-5.4175], tags: ["Coffee","Community"]
+  },
+  {
+    id: 7, name: "Lampung Leather", category: "Craft",
+    emoji: "👜", district: "Tanjung Karang",
+    description: "Handcrafted accessories made by a small local creative business.",
+    coords: [105.2460,-5.4150], tags: ["Handmade","Accessories"]
+  },
+  {
+    id: 8, name: "Dapur Nusa", category: "Food",
+    emoji: "🍛", district: "Teluk Betung",
+    description: "A homegrown food business serving comforting Indonesian dishes.",
+    coords: [105.2750,-5.4380], tags: ["Food","Local favorite"]
+  }
+];
+
+const dailyQuestData = [
+  { id:"d1", icon:"⌖", title:"First Discovery", desc:"Visit and verify one local business.", xp:30, lp:10, type:"visit", target:1 },
+  { id:"d2", icon:"☕", title:"Local Break", desc:"Discover a coffee shop.", xp:20, lp:10, type:"category", target:"Coffee" },
+  { id:"d3", icon:"✳", title:"Keep Exploring", desc:"Collect two passport stamps.", xp:40, lp:15, type:"stamps", target:2 }
+];
+
+const weeklyQuestData = [
+  { id:"w1", icon:"▤", title:"City Collector", desc:"Collect five unique passport stamps.", xp:120, lp:50, type:"stamps", target:5 },
+  { id:"w2", icon:"◎", title:"District Explorer", desc:"Visit businesses in three different districts.", xp:150, lp:60, type:"districts", target:3 }
+];
+
+const rewards = [
+  { id:1, name:"Coffee on Us", partner:"Local coffee partner", emoji:"☕", description:"A voucher for a participating local coffee shop.", cost:100 },
+  { id:2, name:"Local Bites", partner:"Local food partner", emoji:"🍜", description:"A special offer from a participating food business.", cost:150 },
+  { id:3, name:"Maker's Treat", partner:"Local craft partner", emoji:"🎨", description:"A special deal from a local creative business.", cost:200 },
+  { id:4, name:"Explorer Pack", partner:"LOKAL. community", emoji:"🎁", description:"A limited community merchandise reward.", cost:300 },
+  { id:5, name:"City Insider", partner:"LOKAL. community", emoji:"✳", description:"A special digital explorer badge.", cost:250 },
+  { id:6, name:"Local Legend", partner:"LOKAL. community", emoji:"🏆", description:"A premium community reward for dedicated explorers.", cost:500 }
+];
+
+/* =========================================================
+   PLAYER STATE
+========================================================= */
+
+const defaultState = {
+  xp: 0,
+  lp: 0,
+  visited: [],
+  completedQuests: [],
+  redeemed: [],
+  questXP: 0
+};
+
+let state = loadState();
+let selectedBusiness = null;
+let map = null;
+let markers = [];
+let activeCameraStream = null;
+let selectedReward = null;
+
+function loadState() {
+  try {
+    return { ...defaultState, ...JSON.parse(localStorage.getItem("lokal-state") || "{}") };
+  } catch {
+    return { ...defaultState };
+  }
+}
+
+function saveState() {
+  localStorage.setItem("lokal-state", JSON.stringify(state));
+}
+
+function notify(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(window.toastTimeout);
+  window.toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+/* =========================================================
+   LEVEL SYSTEM
+========================================================= */
+
+const levels = [
+  { name:"Explorer", min:0, max:100, description:"Every journey starts somewhere." },
+  { name:"Local Seeker", min:100, max:250, description:"You're starting to know your city." },
+  { name:"City Wanderer", min:250, max:500, description:"You know where the interesting places are." },
+  { name:"Local Insider", min:500, max:850, description:"You're becoming part of the local scene." },
+  { name:"City Legend", min:850, max:1300, description:"A true explorer of your city." },
+  { name:"Urban Icon", min:1300, max:2000, description:"You make discovering local places a lifestyle." }
+];
+
+function getLevel() {
+  let current = levels[0];
+  for (const level of levels) {
+    if (state.xp >= level.min) current = level;
+  }
+  return current;
+}
+
+function getLevelIndex() {
+  return levels.indexOf(getLevel());
+}
+
+function updateUI() {
+  const level = getLevel();
+  const levelIndex = getLevelIndex();
+  const progress = Math.min(100, ((state.xp - level.min) / (level.max - level.min)) * 100);
+  const visitedCount = state.visited.length;
+
+  document.getElementById("topXP").textContent = state.xp;
+  document.getElementById("topLP").textContent = state.lp;
+  document.getElementById("walletLP").textContent = state.lp;
+  document.getElementById("sideLevel").textContent = "Level " + (levelIndex + 1) + " " + level.name;
+  document.getElementById("passportNav").textContent = visitedCount + "/8";
+
+  document.getElementById("profileXP").textContent = state.xp;
+  document.getElementById("profileLP").textContent = state.lp;
+  document.getElementById("profileVisits").textContent = visitedCount;
+  document.getElementById("profileLevel").textContent = `LEVEL ${levelIndex + 1} · ${level.name.toUpperCase()}`;
+
+  document.getElementById("levelName").textContent = level.name;
+  document.getElementById("levelDescription").textContent = level.description;
+  document.getElementById("levelBar").style.width = progress + "%";
+  document.getElementById("levelProgressLabel").textContent =
+    `${state.xp} XP · ${Math.max(0,level.max-state.xp)} XP to next level`;
+
+  const passportPercent = Math.round(visitedCount / businesses.length * 100);
+  document.getElementById("passportProgressText").textContent =
+    `${visitedCount} OF ${businesses.length} STAMPS`;
+  document.getElementById("passportPercent").textContent = passportPercent + "%";
+  document.getElementById("passportProgressBar").style.width = passportPercent + "%";
+  document.getElementById("stampCount").textContent = `${visitedCount} / ${businesses.length}`;
+
+  renderStamps();
+  renderMilestones();
+  renderQuests();
+  renderAchievements();
+  renderRewards();
+}
+
+function renderStamps() {
+  const grid = document.getElementById("stampGrid");
+  grid.innerHTML = businesses.map(b => {
+    const collected = state.visited.includes(b.id);
+    return `
+      <div class="stamp ${collected ? "collected" : ""}">
+        <div class="stamp-icon">${b.emoji}</div>
+        <strong>${b.name}</strong>
+        <small>${collected ? "STAMP COLLECTED" : b.district}</small>
+      </div>`;
+  }).join("");
+}
+
+function renderMilestones() {
+  const milestones = [
+    { count:1, title:"First Steps", desc:"Collect your first local stamp.", reward:"+30 XP", icon:"👣" },
+    { count:3, title:"Getting Around", desc:"Discover three local businesses.", reward:"+50 XP", icon:"🧭" },
+    { count:5, title:"Neighborhood Explorer", desc:"Collect five different stamps.", reward:"Explorer badge", icon:"✳" },
+    { count:8, title:"City Collector", desc:"Complete the Bandar Lampung passport.", reward:"City Collector badge", icon:"🏆" }
+  ];
+
+  document.getElementById("milestoneList").innerHTML = milestones.map(m => {
+    const complete = state.visited.length >= m.count;
+    return `
+      <div class="achievement">
+        <div class="achievement-icon">${m.icon}</div>
+        <div style="flex:1">
+          <strong>${m.title}</strong>
+          <small>${m.desc}</small>
+        </div>
+        <span style="font:10px 'DM Mono';color:${complete ? "var(--green)" : "var(--muted)"}">
+          ${complete ? "UNLOCKED" : m.reward}
+        </span>
+      </div>`;
+  }).join("");
+}
+
+/* =========================================================
+   QUESTS
+========================================================= */
+
+function getQuestProgress(q) {
+  if (q.type === "visit") return state.visited.length;
+  if (q.type === "stamps") return state.visited.length;
+  if (q.type === "category") {
+    return businesses.some(b => b.category === q.target && state.visited.includes(b.id)) ? 1 : 0;
+  }
+  if (q.type === "districts") {
+    return new Set(businesses.filter(b => state.visited.includes(b.id)).map(b => b.district)).size;
+  }
+  return 0;
+}
+
+function isQuestComplete(q) {
+  return getQuestProgress(q) >= q.target;
+}
+
+function renderQuestGroup(quests, containerId) {
+  document.getElementById(containerId).innerHTML = quests.map(q => {
+    const progress = Math.min(q.target, getQuestProgress(q));
+    const complete = isQuestComplete(q);
+    const claimed = state.completedQuests.includes(q.id);
+
+    return `
+      <div class="panel quest ${claimed ? "done" : ""}">
+        <div class="quest-icon">${q.icon}</div>
+        <div class="quest-info">
+          <strong>${q.title}</strong>
+          <small>${q.desc}</small>
+          <div class="progress-track" style="margin-top:9px;max-width:180px">
+            <div class="progress-fill" style="width:${progress/q.target*100}%"></div>
+          </div>
+          <small>${progress}/${q.target} completed</small>
+        </div>
+        <div class="quest-reward">
+          +${q.xp} XP<br>+${q.lp} LP
+          <br>
+          <button class="${complete && !claimed ? "primary-button" : "secondary-button"}"
+            ${!complete || claimed ? "disabled" : ""}
+            onclick="claimQuest('${q.id}')">
+            ${claimed ? "Claimed ✓" : complete ? "Claim" : "Locked"}
+          </button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function renderQuests() {
+  renderQuestGroup(dailyQuestData, "dailyQuests");
+  renderQuestGroup(weeklyQuestData, "weeklyQuests");
+
+  const dailyDone = dailyQuestData.filter(q => state.completedQuests.includes(q.id)).length;
+  const weeklyDone = weeklyQuestData.filter(q => state.completedQuests.includes(q.id)).length;
+
+  document.getElementById("dailyDone").textContent = `${dailyDone}/3`;
+  document.getElementById("weeklyDone").textContent = `${weeklyDone}/2`;
+  document.getElementById("questXP").textContent = state.questXP;
+}
+
+function claimQuest(id) {
+  const quest = [...dailyQuestData,...weeklyQuestData].find(q => q.id === id);
+  if (!quest || state.completedQuests.includes(id) || !isQuestComplete(quest)) return;
+
+  state.completedQuests.push(id);
+  state.xp += quest.xp;
+  state.lp += quest.lp;
+  state.questXP += quest.xp;
+
+  saveState();
+  updateUI();
+  notify(`Quest completed! +${quest.xp} XP · +${quest.lp} LP`);
+}
+
+/* =========================================================
+   ACHIEVEMENTS
+========================================================= */
+
+function renderAchievements() {
+  const achievements = [
+    { icon:"👣", title:"First Discovery", desc:"Visit your first local business.", unlocked:state.visited.length >= 1 },
+    { icon:"🧭", title:"Curious Mind", desc:"Discover three businesses.", unlocked:state.visited.length >= 3 },
+    { icon:"✳", title:"Neighborhood Explorer", desc:"Collect five passport stamps.", unlocked:state.visited.length >= 5 },
+    { icon:"🏆", title:"City Collector", desc:"Complete your city passport.", unlocked:state.visited.length >= 8 },
+    { icon:"⭐", title:"Rising Explorer", desc:"Reach 250 XP.", unlocked:state.xp >= 250 }
+  ];
+
+  document.getElementById("achievementList").innerHTML = achievements.map(a => `
+    <div class="achievement" style="opacity:${a.unlocked ? 1 : .45}">
+      <div class="achievement-icon">${a.icon}</div>
+      <div>
+        <strong>${a.title} ${a.unlocked ? "✓" : ""}</strong>
+        <small>${a.desc}</small>
+      </div>
+    </div>
+  `).join("");
+}
+
+/* =========================================================
+   REWARDS
+========================================================= */
+
+function renderRewards() {
+  document.getElementById("rewardGrid").innerHTML = rewards.map(r => `
+    <div class="panel reward-card">
+      <div class="reward-art">${r.emoji}</div>
+      <div class="reward-info">
+        <div class="eyebrow">${r.partner}</div>
+        <h3>${r.name}</h3>
+        <p>${r.description}</p>
+        <div class="reward-cost">${r.cost} LP</div>
+        <button class="${state.lp >= r.cost ? "primary-button" : "secondary-button"} full"
+          onclick="prepareReward(${r.id})"
+          ${state.lp < r.cost ? "disabled" : ""}>
+          ${state.redeemed.includes(r.id) ? "Redeemed" : state.lp >= r.cost ? "Redeem reward" : "Not enough LP"}
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function prepareReward(id) {
+  const reward = rewards.find(r => r.id === id);
+  if (!reward || state.lp < reward.cost || state.redeemed.includes(id)) return;
+
+  selectedReward = reward;
+  document.getElementById("rewardConfirmation").innerHTML = `
+    <div style="font-size:42px;text-align:center;margin:15px">${reward.emoji}</div>
+    <h3 style="text-align:center">${reward.name}</h3>
+    <p style="text-align:center">${reward.description}</p>
+    <p style="text-align:center;color:var(--green);font:12px 'DM Mono'">${reward.cost} LP</p>
+  `;
+  document.getElementById("rewardModal").classList.add("show");
+}
+
+document.getElementById("confirmRewardButton").addEventListener("click", () => {
+  if (!selectedReward || state.lp < selectedReward.cost) return;
+
+  state.lp -= selectedReward.cost;
+  state.redeemed.push(selectedReward.id);
+  saveState();
+  updateUI();
+  closeModal("rewardModal");
+  notify("Reward redeemed in prototype!");
+});
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+const pageInfo = {
+  mapPage:["Explore Bandar Lampung","Your city is full of stories waiting to be found."],
+  passportPage:["City Passport","Your discoveries, collected in one place."],
+  questsPage:["Quests & Challenges","Find a reason to explore today."],
+  rewardsPage:["Local Rewards","Good things, earned locally."],
+  profilePage:["Explorer Profile","Your journey through the city."]
+};
+
+function switchPage(pageId) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(pageId).classList.add("active");
+
+  document.querySelectorAll(".nav button").forEach(b => {
+    b.classList.toggle("active", b.dataset.page === pageId);
+  });
+
+  document.getElementById("pageTitle").textContent = pageInfo[pageId][0];
+  document.getElementById("pageSubtitle").textContent = pageInfo[pageId][1];
+
+  if (pageId === "mapPage" && map) setTimeout(() => map.resize(), 100);
+}
+
+document.querySelectorAll(".nav button").forEach(button => {
+  button.addEventListener("click", () => switchPage(button.dataset.page));
+});
+
+/* =========================================================
+   MAPBOX MAP
+========================================================= */
+
+function initializeMap() {
+  if (!MAPBOX_TOKEN || MAPBOX_TOKEN === "YOUR_MAPBOX_ACCESS_TOKEN") {
+    document.getElementById("map").innerHTML = `
+      <div style="height:100%;display:grid;place-items:center;text-align:center;padding:25px;background:radial-gradient(circle at center,#344a36,#17231b 70%)">
+        <div>
+          <div style="font-size:45px">⌖</div>
+          <div style="font:600 22px 'Space Grotesk';margin:12px">Your city awaits.</div>
+          <p style="color:#aab7a9;font-size:12px;max-width:280px;line-height:1.6">
+            Add your Mapbox public access token to activate the interactive 3D map.
+          </p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  mapboxgl.accessToken = MAPBOX_TOKEN;
+
+  map = new mapboxgl.Map({
+    container: "map",
+    style: "mapbox://styles/mapbox/standard",
+    center: [105.263,-5.413],
+    zoom: 13.2,
+    pitch: 58,
+    bearing: -15,
+    antialias: true,
+    attributionControl: false
+  });
+
+  map.addControl(new mapboxgl.NavigationControl({showCompass:true}), "bottom-right");
+
+  map.on("load", () => {
+    try {
+      map.setConfigProperty("basemap", "lightPreset", "dusk");
+      map.setConfigProperty("basemap", "show3dObjects", true);
+      map.setConfigProperty("basemap", "showPointOfInterestLabels", true);
+    } catch(e) {}
+
+    addBusinessMarkers();
+  });
+}
+
+function addBusinessMarkers() {
+  markers.forEach(m => m.remove());
+  markers = [];
+
+  businesses.forEach(b => {
+    const el = document.createElement("div");
+    const visited = state.visited.includes(b.id);
+    el.className = "business-marker" + (visited ? " visited" : "");
+    el.innerHTML = `<span>${b.emoji}</span>`;
+    el.title = b.name;
+
+    el.addEventListener("click", () => selectBusiness(b));
+
+    const marker = new mapboxgl.Marker({element:el, anchor:"bottom"})
+      .setLngLat(b.coords)
+      .addTo(map);
+
+    markers.push(marker);
+  });
+}
+
+function selectBusiness(b) {
+  selectedBusiness = b;
+  document.getElementById("businessEmoji").childNodes[0].textContent = b.emoji;
+  document.getElementById("businessCategory").textContent = b.category + " · " + b.district;
+  document.getElementById("businessName").textContent = b.name;
+  document.getElementById("businessDescription").textContent = b.description;
+  document.getElementById("businessTags").innerHTML = b.tags.map(t => `<span class="tag">${t}</span>`).join("");
+  document.getElementById("businessCard").classList.add("show");
+
+  document.getElementById("demoBusiness").value = b.id;
+
+  if (map) {
+    map.flyTo({center:b.coords, zoom:15.5, pitch:62, duration:900});
+  }
+}
+
+function closeBusinessCard() {
+  document.getElementById("businessCard").classList.remove("show");
+}
+
+function showBusinessDetails() {
+  if (!selectedBusiness) return;
+  document.getElementById("detailTitle").textContent = selectedBusiness.name;
+  document.getElementById("detailCategory").textContent =
+    selectedBusiness.category + " · " + selectedBusiness.district;
+  document.getElementById("detailDescription").textContent = selectedBusiness.description;
+  document.getElementById("detailsModal").classList.add("show");
+}
+
+function filterCategory(category) {
+  const matches = businesses.filter(b => category === "All" || b.category === category);
+  if (!matches.length) return;
+
+  if (map) {
+    const bounds = new mapboxgl.LngLatBounds();
+    matches.forEach(b => bounds.extend(b.coords));
+    map.fitBounds(bounds, {padding:90, maxZoom:14.5, duration:800});
+  }
+  notify(category === "All" ? "Showing all local places" : `Showing ${category} places`);
+}
+
+document.getElementById("searchInput").addEventListener("input", e => {
+  const query = e.target.value.toLowerCase().trim();
+  const found = businesses.filter(b =>
+    b.name.toLowerCase().includes(query) ||
+    b.category.toLowerCase().includes(query) ||
+    b.district.toLowerCase().includes(query)
+  );
+
+  if (query && found.length === 1) selectBusiness(found[0]);
+  if (query && found.length > 1 && map) {
+    const bounds = new mapboxgl.LngLatBounds();
+    found.forEach(b => bounds.extend(b.coords));
+    map.fitBounds(bounds, {padding:90,maxZoom:14,duration:700});
+  }
+});
+
+function locateUser() {
+  if (!navigator.geolocation) {
+    notify("Geolocation is not available.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(position => {
+    const coords = [position.coords.longitude,position.coords.latitude];
+    if (map) map.flyTo({center:coords,zoom:15,pitch:60});
+    notify("Location found.");
+  }, () => notify("Unable to access your location."));
+}
+
+/* =========================================================
+   QR SCANNER + VISIT VERIFICATION
+========================================================= */
+
+function openScan() {
+  const select = document.getElementById("demoBusiness");
+  select.innerHTML = businesses.map(b =>
+    `<option value="${b.id}">${b.name} — ${b.district}</option>`
+  ).join("");
+
+  if (selectedBusiness) select.value = selectedBusiness.id;
+  document.getElementById("scanModal").classList.add("show");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("show");
+  if (id === "scanModal") stopCamera();
+}
+
+function stopCamera() {
+  if (activeCameraStream) {
+    activeCameraStream.getTracks().forEach(track => track.stop());
+    activeCameraStream = null;
+  }
+  const video = document.getElementById("qrVideo");
+  video.pause();
+  video.srcObject = null;
+  video.style.display = "none";
+}
+
+async function startCamera() {
+  if (!("BarcodeDetector" in window)) {
+    notify("QR camera scanning is not supported in this browser.");
+    return;
+  }
+
+  try {
+    activeCameraStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"environment"}
+    });
+
+    const video = document.getElementById("qrVideo");
+    video.srcObject = activeCameraStream;
+    video.style.display = "block";
+    await video.play();
+
+    const detector = new BarcodeDetector({formats:["qr_code"]});
+    const scanLoop = async () => {
+      if (!activeCameraStream) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length) {
+          handleQR(codes[0].rawValue);
+          return;
+        }
+      } catch(e) {}
+      if (activeCameraStream) requestAnimationFrame(scanLoop);
+    };
+    scanLoop();
+  } catch(e) {
+    notify("Camera permission was denied or unavailable.");
+  }
+}
+
+function handleQR(value) {
+  /*
+    Prototype QR format:
+    LOKAL:1
+    LOKAL:2
+    ...
+    A production QR should contain a signed, expiring token
+    validated by a server. Never trust a plain business ID.
+  */
+  const match = value.match(/^LOKAL:(\d+)$/);
+  if (!match) {
+    notify("This QR code is not a valid LOKAL. code.");
+    return;
+  }
+
+  const business = businesses.find(b => b.id === Number(match[1]));
+  if (!business) {
+    notify("Business not found.");
+    return;
+  }
+
+  verifyVisit(business.id);
+}
+
+function demoVerify() {
+  const id = Number(document.getElementById("demoBusiness").value);
+  verifyVisit(id);
+}
+
+function verifyVisit(id) {
+  const business = businesses.find(b => b.id === id);
+  if (!business) return;
+
+  if (state.visited.includes(id)) {
+    notify("You've already collected this stamp!");
+    return;
+  }
+
+  state.visited.push(id);
+  state.xp += 50;
+  state.lp += 20;
+
+  saveState();
+  updateUI();
+  addBusinessMarkers();
+  closeModal("scanModal");
+
+  notify(`${business.name} collected! +50 XP · +20 LP`);
+
+  if (state.visited.length === businesses.length) {
+    setTimeout(() => notify("City Passport completed! You're a City Collector."), 1500);
+  }
+}
+
+/* =========================================================
+   INITIALIZATION
+========================================================= */
+
+function init() {
+  updateUI();
+  initializeMap();
+}
+
+init();
+</script>
+</body>
+</html>
